@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Piezo blower feasibility</title>
+  <style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #101722;
+  color: #e5edf5;
+  font: 15px system-ui, sans-serif;
+}
+
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 24px;
+}
+
+h1 {
+  font-size: 30px;
+  margin: 0 0 8px;
+}
+
+h2 {
+  font-size: 19px;
+  margin: 0 0 14px;
+}
+
+p {
+  line-height: 1.55;
+}
+
+.muted {
+  color: #aab9ca;
+}
+
+.notice {
+  border-left: 3px solid #e6b35e;
+  padding: 10px 14px;
+  background: #28251f;
+  border-radius: 4px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 310px 1fr;
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.panel {
+  background: #192331;
+  border: 1px solid #304052;
+  border-radius: 12px;
+  padding: 18px;
+}
+
+label {
+  display: block;
+  color: #cad7e4;
+  margin-top: 13px;
+  font-size: 13px;
+}
+
+input {
+  width: 100%;
+  margin-top: 5px;
+  border: 1px solid #43566c;
+  border-radius: 6px;
+  padding: 8px;
+  background: #101722;
+  color: #fff;
+  font: inherit;
+}
+
+.group {
+  font-size: 12px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #7bd9ce;
+  margin-top: 22px;
+  border-top: 1px solid #304052;
+  padding-top: 12px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.card {
+  background: #202d3d;
+  border-radius: 9px;
+  padding: 13px;
+}
+
+.value {
+  font-size: 24px;
+  color: #7bd9ce;
+  font-weight: 650;
+  margin-top: 5px;
+}
+
+.caption {
+  font-size: 12px;
+  color: #b5c3d3;
+}
+
+canvas {
+  width: 100%;
+  height: 250px;
+  display: block;
+}
+
+.right {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+button {
+  background: #26384a;
+  color: #e5edf5;
+  border: 1px solid #43566c;
+  padding: 8px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-top: 14px;
+}
+
+ul {
+  padding-left: 19px;
+  line-height: 1.6;
+}
+
+#status {
+  font-weight: 600;
+}
+
+small {
+  color: #aab9ca;
+}
+
+@media (max-width: 720px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  main {
+    padding: 14px;
+  }
+}
+
+</style>
+  <script>
+const ids = ['p', 'q', 'pb', 'q0', 'n', 'eff', 'aux', 'bat', 'usable', 'hours'];
+const form = document.getElementById('form');
+const initial = ids.map(id => document.getElementById(id).value);
+const fmt = (x, d = 2) => (Number.isFinite(x) ? x.toFixed(d) : '—');
+
+function draw(v, valid) {
+  const c = document.getElementById('chart');
+  const r = c.getBoundingClientRect();
+  const scale = window.devicePixelRatio || 1;
+  c.width = Math.max(1, r.width * scale);
+  c.height = 250 * scale;
+
+  const g = c.getContext('2d');
+  g.scale(scale, scale);
+  const w = c.width / scale;
+  const h = 250;
+  if (!valid) return;
+
+  const l = 52, b = 39, t = 14, right = 14;
+  const xmax = Math.max(v.n * v.q0, v.q) * 1.12;
+  const ymax = Math.max(v.pb, v.p) * 1.12;
+  const X = x => l + (x / xmax) * (w - l - right);
+  const Y = y => h - b - (y / ymax) * (h - b - t);
+
+  g.font = '11px system-ui';
+  g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const x = (xmax * i) / 4;
+    const y = (ymax * i) / 4;
+    g.strokeStyle = '#344357';
+    g.beginPath();
+    g.moveTo(X(x), t);
+    g.lineTo(X(x), h - b);
+    g.moveTo(l, Y(y));
+    g.lineTo(w - right, Y(y));
+    g.stroke();
+
+    g.fillStyle = '#aab9ca';
+    g.textAlign = 'center';
+    g.fillText(x.toFixed(0), X(x), h - b + 15);
+    g.textAlign = 'right';
+    g.fillText(y.toFixed(1), l - 5, Y(y) + 4);
+  }
+
+  g.textAlign = 'center';
+  g.fillText('Flow (L/min)', (l + w - right) / 2, h - 4);
+  g.save();
+  g.translate(11, (t + h - b) / 2);
+  g.rotate(-Math.PI / 2);
+  g.fillText('Pressure (cmH₂O)', 0, 0);
+  g.restore();
+
+  g.strokeStyle = '#62b8ff';
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.moveTo(X(0), Y(v.pb));
+  g.lineTo(X(v.n * v.q0), Y(0));
+  g.stroke();
+
+  g.fillStyle = '#f5b858';
+  g.beginPath();
+  g.arc(X(v.q), Y(v.p), 5, 0, Math.PI * 2);
+  g.fill();
+}
+
+function update() {
+  const v = Object.fromEntries(ids.map(id => [id, Number(document.getElementById(id).value)]));
+  const valid = form.checkValidity() && ids.every(id => document.getElementById(id).value !== '' && Number.isFinite(v[id]));
+  const cards = document.getElementById('cards');
+  const status = document.getElementById('status');
+
+  if (!valid) {
+    cards.innerHTML = '';
+    status.textContent = 'Enter valid values in every field.';
+    draw(v, false);
+    return;
+  }
+
+  const single = v.q0 * Math.max(0, 1 - v.p / v.pb);
+  const available = single * v.n;
+  const feasible = available + 1e-9 >= v.q;
+  const needed = single > 0 ? Math.ceil(v.q / single) : Infinity;
+  const air = (v.p * 98.0665 * v.q) / 60000;
+  const power = air / (v.eff / 100) + v.aux;
+  const runtime = (v.bat * v.usable) / 100 / power;
+  const energy = (power * v.hours) / (v.usable / 100);
+
+  const entries = [
+    ['Flow at target pressure', fmt(available, 1) + ' L/min'],
+    ['Minimum ideal modules', Number.isFinite(needed) ? String(needed) : 'Impossible'],
+    ['Air power at target', fmt(air) + ' W'],
+    ['Estimated system power', fmt(power) + ' W'],
+    ['Runtime at target', fmt(runtime, 1) + ' h'],
+    ['Battery for desired runtime', fmt(energy, 1) + ' Wh'],
+  ];
+
+  cards.innerHTML = entries
+    .map(([a, b]) => `<div class="card"><div class="caption">${a}</div><div class="value">${b}</div></div>`)
+    .join('');
+
+  status.style.color = feasible && runtime >= v.hours ? '#7bd9ce' : '#f5b858';
+  status.textContent =
+    (!feasible ? 'Flow target not met. ' : 'Flow target met in this model. ') +
+    (runtime >= v.hours ? 'Battery estimate meets runtime.' : 'Battery estimate falls short.') +
+    (!feasible ? ' Power and runtime shown are hypothetical at the requested flow.' : '');
+
+  draw(v, true);
+}
+
+form.addEventListener('input', update);
+form.addEventListener('submit', e => e.preventDefault());
+document.getElementById('reset').onclick = () => {
+  ids.forEach((id, i) => {
+    document.getElementById(id).value = initial[i];
+  });
+  update();
+};
+window.addEventListener('resize', update);
+update();
+
+</script>
+</head>
+<body>
+  <main>
+    <h1>Piezo blower feasibility</h1>
+    <p class="muted">Explore hypothetical pressure, flow and battery trade-offs.</p>
+    <div class="notice">
+      Concept screening only. Inputs are assumptions, not measured blower specifications.
+      This model cannot establish clinical safety or treatment effectiveness.
+    </div>
+
+    <div class="layout">
+      <section class="panel">
+        <h2>Assumptions</h2>
+        <form id="form">
+          <div class="group">Operating point</div>
+          <label>Target pressure (cmH₂O)<input id="p" type="number" min="0.1" max="40" step="any" value="10"></label>
+          <label>Required flow (L/min)<input id="q" type="number" min="0.1" max="1000" step="any" value="60"></label>
+
+          <div class="group">One blower module</div>
+          <label>Blocked pressure (cmH₂O)<input id="pb" type="number" min="0.1" max="200" step="any" value="18"></label>
+          <label>Free flow (L/min)<input id="q0" type="number" min="0.01" max="1000" step="any" value="6"></label>
+          <label>Parallel modules<input id="n" type="number" min="1" max="10000" step="1" value="20"></label>
+
+          <div class="group">Electrical and battery</div>
+          <label>Assumed air / electrical power efficiency (%)<input id="eff" type="number" min="0.1" max="100" step="any" value="20"></label>
+          <label>Other system power (W)<input id="aux" type="number" min="0" max="1000" step="any" value="1"></label>
+          <label>Battery nominal capacity (Wh)<input id="bat" type="number" min="0.1" max="10000" step="any" value="80"></label>
+          <label>Usable battery fraction (%)<input id="usable" type="number" min="1" max="100" step="any" value="85"></label>
+          <label>Desired runtime (hours)<input id="hours" type="number" min="0.1" max="1000" step="any" value="8"></label>
+
+          <button type="button" id="reset">Reset assumptions</button>
+        </form>
+      </section>
+
+      <div class="right">
+        <section class="panel">
+          <h2>Estimated results</h2>
+          <div class="cards" id="cards"></div>
+          <p id="status" aria-live="polite"></p>
+          <small>Power and runtime assume the requested operating point is achievable and sustained. Real CPAP demand varies.</small>
+        </section>
+
+        <section class="panel">
+          <h2>Pressure–flow estimate</h2>
+          <canvas id="chart"></canvas>
+          <small>Blue: ideal parallel array, assumed linear curve. Gold: requested operating point. Actual curves must be measured.</small>
+        </section>
+
+        <section class="panel">
+          <h2>Model notes</h2>
+          <ul>
+            <li>Parallel modules share the same pressure. Their flows add ideally.</li>
+            <li>Air power = pressure × volumetric flow. Electrical power = air power / assumed efficiency + other system power.</li>
+            <li>Efficiency is a lumped operating-point assumption. Idle power, module losses and drive losses are not independently modeled.</li>
+            <li>Does not simulate resonance, valves, heat, breathing dynamics, leaks, CO₂ washout or safety controls.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

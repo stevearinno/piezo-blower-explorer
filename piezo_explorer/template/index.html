@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Piezo blower feasibility</title>
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
 </head>
 <body>
   <main>
@@ -44,7 +44,7 @@
         <section class="panel">
           <h2>Estimated results</h2>
           <div class="cards" id="cards"></div>
-          <p id="status"></p>
+          <p id="status" aria-live="polite"></p>
           <small>Power and runtime assume the requested operating point is achievable and sustained. Real CPAP demand varies.</small>
         </section>
 

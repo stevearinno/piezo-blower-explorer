@@ -20,6 +20,9 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(404)
             return
         file_path, content_type = route
+        if not file_path.is_file():
+            self.send_error(404)
+            return
         data = file_path.read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", content_type)

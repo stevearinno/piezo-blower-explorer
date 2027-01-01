@@ -25,6 +25,9 @@ def main():
     parser.add_argument("--modules", type=int, default=20)
     args = parser.parse_args()
 
+    if args.estimate and args.html:
+        parser.error("Use either --estimate or --html, not both.")
+
     if args.estimate:
         try:
             result = estimate(
@@ -42,8 +45,12 @@ def main():
         return
 
     if args.html:
-        with open(args.html, "w", encoding="utf-8") as file:
-            file.write(build_standalone_html())
+        try:
+            html = build_standalone_html()
+            with open(args.html, "w", encoding="utf-8") as file:
+                file.write(html)
+        except OSError as exc:
+            parser.error(f"Failed to write HTML file: {exc}")
         return
 
     serve(port=args.port)
