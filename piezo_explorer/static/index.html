@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Piezo blower feasibility</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Piezo blower feasibility</h1>
+    <p class="muted">Explore hypothetical pressure, flow and battery trade-offs.</p>
+    <div class="notice">
+      Concept screening only. Inputs are assumptions, not measured blower specifications.
+      This model cannot establish clinical safety or treatment effectiveness.
+    </div>
+
+    <div class="layout">
+      <section class="panel">
+        <h2>Assumptions</h2>
+        <form id="form">
+          <div class="group">Operating point</div>
+          <label>Target pressure (cmH₂O)<input id="p" type="number" min="0.1" max="40" step="any" value="10"></label>
+          <label>Required flow (L/min)<input id="q" type="number" min="0.1" max="1000" step="any" value="60"></label>
+
+          <div class="group">One blower module</div>
+          <label>Blocked pressure (cmH₂O)<input id="pb" type="number" min="0.1" max="200" step="any" value="18"></label>
+          <label>Free flow (L/min)<input id="q0" type="number" min="0.01" max="1000" step="any" value="6"></label>
+          <label>Parallel modules<input id="n" type="number" min="1" max="10000" step="1" value="20"></label>
+
+          <div class="group">Electrical and battery</div>
+          <label>Assumed air / electrical power efficiency (%)<input id="eff" type="number" min="0.1" max="100" step="any" value="20"></label>
+          <label>Other system power (W)<input id="aux" type="number" min="0" max="1000" step="any" value="1"></label>
+          <label>Battery nominal capacity (Wh)<input id="bat" type="number" min="0.1" max="10000" step="any" value="80"></label>
+          <label>Usable battery fraction (%)<input id="usable" type="number" min="1" max="100" step="any" value="85"></label>
+          <label>Desired runtime (hours)<input id="hours" type="number" min="0.1" max="1000" step="any" value="8"></label>
+
+          <button type="button" id="reset">Reset assumptions</button>
+        </form>
+      </section>
+
+      <div class="right">
+        <section class="panel">
+          <h2>Estimated results</h2>
+          <div class="cards" id="cards"></div>
+          <p id="status"></p>
+          <small>Power and runtime assume the requested operating point is achievable and sustained. Real CPAP demand varies.</small>
+        </section>
+
+        <section class="panel">
+          <h2>Pressure–flow estimate</h2>
+          <canvas id="chart"></canvas>
+          <small>Blue: ideal parallel array, assumed linear curve. Gold: requested operating point. Actual curves must be measured.</small>
+        </section>
+
+        <section class="panel">
+          <h2>Model notes</h2>
+          <ul>
+            <li>Parallel modules share the same pressure. Their flows add ideally.</li>
+            <li>Air power = pressure × volumetric flow. Electrical power = air power / assumed efficiency + other system power.</li>
+            <li>Efficiency is a lumped operating-point assumption. Idle power, module losses and drive losses are not independently modeled.</li>
+            <li>Does not simulate resonance, valves, heat, breathing dynamics, leaks, CO₂ washout or safety controls.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
